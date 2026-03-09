@@ -1,7 +1,5 @@
 import 'dart:io';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import 'package:image/image.dart' as img;
 import 'package:archive/archive.dart';
 
