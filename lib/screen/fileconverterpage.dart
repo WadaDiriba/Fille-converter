@@ -90,14 +90,59 @@ class _FileConverterPageState extends State<FileConverterPage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('File Converter'),
-        centerTitle: true,
+        title: Row(
+          children: [
+            // Image.asset('lib/assets/logo.png', height: 32, width: 32),
+            const SizedBox(width: 8),
+            const Text('File Converter'),
+          ],
+        ),
+        centerTitle: false,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // App Header with Logo
+            Container(
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Theme.of(context).colorScheme.primary,
+                    Theme.of(context).colorScheme.primaryContainer,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(20),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Image.asset('lib/assets/logo.png', height: 80, width: 80),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'File Converter',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Convert your files to any format',
+                    style: TextStyle(fontSize: 14, color: Colors.white70),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
             // File Selection Section
             Card(
               child: Padding(
@@ -147,6 +192,8 @@ class _FileConverterPageState extends State<FileConverterPage> {
                       icon: const Icon(Icons.folder_open),
                       label: const Text('Choose File'),
                       style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
                         minimumSize: const Size(double.infinity, 48),
                       ),
                     ),

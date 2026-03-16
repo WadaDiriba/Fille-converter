@@ -45,5 +45,83 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	
+	<!-- Permissions for file access and storage -->
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>This app needs access to documents folder to read and convert files</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>This app needs access to desktop folder to read and convert files</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>This app needs access to downloads folder to read and convert files</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>This app needs access to removable drives to read and convert files</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app needs access to photo library to convert images</string>
+	<key>NSCameraUsageDescription</key>
+	<string>This app needs camera access to capture and convert images</string>
+	
+	<!-- Additional iOS permissions -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>This app needs microphone access for audio file processing</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>This app needs access to Apple Music library for audio conversion</string>
+	<key>NSContactsUsageDescription</key>
+	<string>This app may need contacts access for file sharing features</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>This app may need calendar access for file scheduling features</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>This app may need reminders access for conversion task management</string>
+	<key>NSMotionUsageDescription</key>
+	<string>This app may need motion data for enhanced user experience</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>This app may need health data for file processing features</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>This app may need to update health data for file processing features</string>
+	<key>NSHomeKitUsageDescription</key>
+	<string>This app may need HomeKit access for smart file management</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>This app may need Bluetooth for file sharing features</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>This app needs speech recognition for voice-activated file operations</string>
+	
+	<!-- File sharing and network permissions -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>pdf</string>
+				<string>txt</string>
+				<string>doc</string>
+				<string>docx</string>
+				<string>jpg</string>
+				<string>jpeg</string>
+				<string>png</string>
+				<string>bmp</string>
+				<string>gif</string>
+				<string>webp</string>
+				<string>mp4</string>
+				<string>avi</string>
+				<string>mov</string>
+				<string>mp3</string>
+				<string>wav</string>
+				<string>flac</string>
+				<string>aac</string>
+				<string>zip</string>
+				<string>rar</string>
+				<string>7z</string>
+			</array>
+			<key>CFBundleTypeName</key>
+			<string>Convertible File</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+		</dict>
+	</array>
 </dict>
 </plist>

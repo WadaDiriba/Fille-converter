@@ -105,3 +105,4 @@ class FilePickerService {
     return supportedExtensions.contains(extension);
   }
 }
+ 
