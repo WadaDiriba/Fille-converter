@@ -1,4 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+
 import 'package:pdf/widgets.dart' as pw;
 import 'package:image/image.dart' as img;
 import 'package:archive/archive.dart';
@@ -25,6 +30,7 @@ class ConverterService {
       switch (targetFormat.toLowerCase()) {
         case 'pdf':
           return await _convertToPdf(inputFile, inputExtension, onProgress);
+
         case 'jpg':
         case 'jpeg':
           return await _convertToImage(
@@ -33,6 +39,7 @@ class ConverterService {
             'jpg',
             onProgress,
           );
+
         case 'png':
           return await _convertToImage(
             inputFile,
@@ -40,10 +47,13 @@ class ConverterService {
             'png',
             onProgress,
           );
+
         case 'txt':
           return await _convertToText(inputFile, inputExtension, onProgress);
+
         case 'zip':
-          return await _convertToZip(inputFile, onProgress);
+          return await convertMultipleFilesToZip([inputFile], onProgress);
+
         default:
           return ConversionResult(
             success: false,
@@ -51,56 +61,85 @@ class ConverterService {
           );
       }
     } catch (e) {
-      return ConversionResult(success: false, error: 'Conversion failed: $e');
+      return ConversionResult(success: false, error: e.toString());
     }
   }
+
+  // ======================================================
+  // PDF CONVERSION
+  // ======================================================
 
   static Future<ConversionResult> _convertToPdf(
     File inputFile,
     String inputExtension,
     Function(double)? onProgress,
   ) async {
-    onProgress?.call(0.3);
+    try {
+      onProgress?.call(0.2);
 
-    final pdf = pw.Document();
+      final pdf = pw.Document();
 
-    switch (inputExtension) {
-      case 'txt':
-        final content = await inputFile.readAsString();
-        pdf.addPage(
-          pw.Page(
-            build: (pw.Context context) =>
-                pw.Text(content, style: const pw.TextStyle(fontSize: 12)),
-          ),
-        );
-        break;
+      switch (inputExtension) {
+        case 'txt':
+        case 'rtf':
+          final content = await inputFile.readAsString();
 
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'bmp':
-        final imageBytes = await inputFile.readAsBytes();
-        final pdfImage = pw.MemoryImage(imageBytes);
-        pdf.addPage(pw.Page(build: (pw.Context context) => pw.Image(pdfImage)));
-        break;
+          pdf.addPage(
+            pw.Page(
+              build: (context) {
+                return pw.Padding(
+                  padding: const pw.EdgeInsets.all(20),
+                  child: pw.Text(content),
+                );
+              },
+            ),
+          );
+          break;
 
-      default:
-        return ConversionResult(
-          success: false,
-          error: 'Cannot convert $inputExtension to PDF',
-        );
+        case 'jpg':
+        case 'jpeg':
+        case 'png':
+        case 'bmp':
+        case 'webp':
+          final bytes = await inputFile.readAsBytes();
+
+          final image = pw.MemoryImage(bytes);
+
+          pdf.addPage(
+            pw.Page(
+              build: (context) {
+                return pw.Center(child: pw.Image(image));
+              },
+            ),
+          );
+          break;
+
+        default:
+          return ConversionResult(
+            success: false,
+            error: 'Cannot convert .$inputExtension to PDF',
+          );
+      }
+
+      onProgress?.call(0.7);
+
+      final outputPath = await _generateOutputPath('pdf');
+
+      final outputFile = File(outputPath);
+
+      await outputFile.writeAsBytes(await pdf.save());
+
+      onProgress?.call(1.0);
+
+      return ConversionResult(success: true, outputPath: outputPath);
+    } catch (e) {
+      return ConversionResult(success: false, error: e.toString());
     }
-
-    onProgress?.call(0.7);
-
-    final outputPath = '${inputFile.path.split('.').first}_converted.pdf';
-    final outputFile = File(outputPath);
-    await outputFile.writeAsBytes(await pdf.save());
-
-    onProgress?.call(1.0);
-
-    return ConversionResult(success: true, outputPath: outputPath);
   }
+
+  // ======================================================
+  // IMAGE CONVERSION
+  // ======================================================
 
   static Future<ConversionResult> _convertToImage(
     File inputFile,
@@ -108,132 +147,209 @@ class ConverterService {
     String targetFormat,
     Function(double)? onProgress,
   ) async {
-    onProgress?.call(0.3);
+    try {
+      onProgress?.call(0.2);
 
-    img.Image? image;
+      switch (inputExtension) {
+        case 'jpg':
+        case 'jpeg':
+        case 'png':
+        case 'bmp':
+        case 'webp':
+          break;
 
-    switch (inputExtension) {
-      case 'jpg':
-      case 'jpeg':
-      case 'png':
-      case 'bmp':
-      case 'webp':
-        final imageBytes = await inputFile.readAsBytes();
-        image = img.decodeImage(imageBytes);
-        break;
+        default:
+          return ConversionResult(
+            success: false,
+            error: 'Cannot convert .$inputExtension to image',
+          );
+      }
 
-      case 'pdf':
-        return ConversionResult(
-          success: false,
-          error: 'PDF to image conversion requires additional setup',
-        );
+      final bytes = await inputFile.readAsBytes();
 
-      default:
-        return ConversionResult(
-          success: false,
-          error: 'Cannot convert $inputExtension to $targetFormat',
-        );
+      onProgress?.call(0.5);
+
+      final outputPath = await _generateOutputPath(targetFormat);
+
+      final result = await compute(_processImage, {
+        'bytes': bytes,
+        'targetFormat': targetFormat,
+        'outputPath': outputPath,
+      });
+
+      onProgress?.call(1.0);
+
+      return result;
+    } catch (e) {
+      return ConversionResult(success: false, error: e.toString());
     }
-
-    if (image == null) {
-      return ConversionResult(success: false, error: 'Failed to decode image');
-    }
-
-    onProgress?.call(0.7);
-
-    final outputPath =
-        '${inputFile.path.split('.').first}_converted.$targetFormat';
-
-    switch (targetFormat) {
-      case 'jpg':
-      case 'jpeg':
-        await File(outputPath).writeAsBytes(img.encodeJpg(image));
-        break;
-      case 'png':
-        await File(outputPath).writeAsBytes(img.encodePng(image));
-        break;
-    }
-
-    onProgress?.call(1.0);
-
-    return ConversionResult(success: true, outputPath: outputPath);
   }
+
+  static ConversionResult _processImage(Map<String, dynamic> params) {
+    try {
+      final Uint8List bytes = params['bytes'];
+
+      final String targetFormat = params['targetFormat'];
+
+      final String outputPath = params['outputPath'];
+
+      final image = img.decodeImage(bytes);
+
+      if (image == null) {
+        return ConversionResult(
+          success: false,
+          error: 'Failed to decode image',
+        );
+      }
+
+      late List<int> encodedBytes;
+
+      switch (targetFormat) {
+        case 'jpg':
+        case 'jpeg':
+          encodedBytes = img.encodeJpg(image);
+          break;
+
+        case 'png':
+          encodedBytes = img.encodePng(image);
+          break;
+
+        default:
+          return ConversionResult(
+            success: false,
+            error: 'Unsupported image format',
+          );
+      }
+
+      File(outputPath).writeAsBytesSync(encodedBytes);
+
+      return ConversionResult(success: true, outputPath: outputPath);
+    } catch (e) {
+      return ConversionResult(
+        success: false,
+        error: 'Image processing failed: $e',
+      );
+    }
+  }
+
+  // ======================================================
+  // TEXT CONVERSION
+  // ======================================================
 
   static Future<ConversionResult> _convertToText(
     File inputFile,
     String inputExtension,
     Function(double)? onProgress,
   ) async {
-    onProgress?.call(0.3);
+    try {
+      onProgress?.call(0.3);
 
-    String content;
+      String content = '';
 
-    switch (inputExtension) {
-      case 'txt':
-      case 'rtf':
-        content = await inputFile.readAsString();
-        break;
+      switch (inputExtension) {
+        case 'txt':
+        case 'rtf':
+          content = await inputFile.readAsString();
+          break;
 
-      default:
-        return ConversionResult(
-          success: false,
-          error: 'Cannot convert $inputExtension to text',
-        );
+        default:
+          return ConversionResult(
+            success: false,
+            error: 'Cannot convert .$inputExtension to text',
+          );
+      }
+
+      final outputPath = await _generateOutputPath('txt');
+
+      final outputFile = File(outputPath);
+
+      await outputFile.writeAsString(content);
+
+      onProgress?.call(1.0);
+
+      return ConversionResult(success: true, outputPath: outputPath);
+    } catch (e) {
+      return ConversionResult(success: false, error: e.toString());
     }
-
-    onProgress?.call(0.7);
-
-    final outputPath = '${inputFile.path.split('.').first}_converted.txt';
-    await File(outputPath).writeAsString(content);
-
-    onProgress?.call(1.0);
-
-    return ConversionResult(success: true, outputPath: outputPath);
   }
 
-  static Future<ConversionResult> _convertToZip(
-    File inputFile,
+  // ======================================================
+  // ZIP CONVERSION
+  // ======================================================
+
+  static Future<ConversionResult> convertMultipleFilesToZip(
+    List<File> inputFiles,
     Function(double)? onProgress,
   ) async {
-    onProgress?.call(0.3);
+    try {
+      onProgress?.call(0.1);
 
-    final archive = Archive();
-    final fileName = inputFile.path.split('/').last;
-    final fileBytes = await inputFile.readAsBytes();
+      final archive = Archive();
 
-    archive.addFile(ArchiveFile(fileName, fileBytes.length, fileBytes));
+      for (int i = 0; i < inputFiles.length; i++) {
+        final file = inputFiles[i];
 
-    onProgress?.call(0.7);
+        final bytes = await file.readAsBytes();
 
-    final zipBytes = ZipEncoder().encode(archive);
-    if (zipBytes == null) {
-      return ConversionResult(
-        success: false,
-        error: 'Failed to create ZIP archive',
-      );
+        final fileName = file.path.split('/').last;
+
+        archive.addFile(ArchiveFile(fileName, bytes.length, bytes));
+
+        onProgress?.call((i + 1) / inputFiles.length * 0.7);
+      }
+
+      final zipData = ZipEncoder().encode(archive);
+
+      if (zipData == null) {
+        return ConversionResult(success: false, error: 'Failed to create ZIP');
+      }
+
+      final outputPath = await _generateOutputPath('zip');
+
+      final outputFile = File(outputPath);
+
+      await outputFile.writeAsBytes(zipData);
+
+      onProgress?.call(1.0);
+
+      return ConversionResult(success: true, outputPath: outputPath);
+    } catch (e) {
+      return ConversionResult(success: false, error: e.toString());
     }
-
-    final outputPath = '${inputFile.path.split('.').first}_converted.zip';
-    await File(outputPath).writeAsBytes(zipBytes);
-
-    onProgress?.call(1.0);
-
-    return ConversionResult(success: true, outputPath: outputPath);
   }
 
+  // ======================================================
+  // OUTPUT PATH
+  // ======================================================
+
+  static Future<String> _generateOutputPath(String extension) async {
+    final directory = await getApplicationDocumentsDirectory();
+
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+
+    return '${directory.path}/converted_$timestamp.$extension';
+  }
+
+  // ======================================================
+  // SUPPORTED FORMATS
+  // ======================================================
+
   static List<String> getSupportedFormats(String inputExtension) {
-    switch (inputExtension) {
-      case 'pdf':
-        return ['txt'];
-      case 'txt':
-      case 'rtf':
-        return ['pdf'];
+    switch (inputExtension.toLowerCase()) {
       case 'jpg':
       case 'jpeg':
       case 'png':
       case 'bmp':
       case 'webp':
-        return ['pdf', 'jpg', 'jpeg', 'png'];
+        return ['pdf', 'jpg', 'png', 'zip'];
+
+      case 'txt':
+      case 'rtf':
+        return ['pdf', 'txt', 'zip'];
+
+      case 'pdf':
+        return ['zip'];
+
       default:
         return ['zip'];
     }

@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" 
         android:minSdkVersion="30" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
     
     <!-- Media Permissions for Android 13+ -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -32,7 +33,7 @@
         android:minSdkVersion="33" />
     
     <application
-        android:label="File Converter"
+        android:label="El-roiConv"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
